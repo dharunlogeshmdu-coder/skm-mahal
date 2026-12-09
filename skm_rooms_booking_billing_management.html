@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SKM ROOMS — Room Booking & Billing Management</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono for receipts/numbers -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Print Styles: Only prints the clean invoice area */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-invoice-container, #printable-invoice-container * {
+                visibility: visible;
+            }
+            #printable-invoice-container {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 16px;
+                background: white !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation & Property Header -->
+    <header class="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <!-- Brand Identity & Address -->
+                <div class="flex items-start sm:items-center gap-3.5">
+                    <div class="bg-amber-400 text-emerald-950 p-2.5 rounded-xl shadow-md shrink-0 mt-0.5 sm:mt-0">
+                        <i data-lucide="building-2" class="w-7 h-7 stroke-[2.2]"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white" id="header-hotel-name">SKM ROOMS</h1>
+                            <span class="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30 rounded-full">
+                                Guest House & Stay
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-emerald-100/90 flex items-center gap-1.5 mt-0.5">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+                            <span id="header-hotel-address">Kodaikanal Main Road, Ganguvarpatti (Genguvarpatti), Theni District, Tamil Nadu - 625203</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Header Actions -->
+                <div class="flex items-center gap-2 sm:gap-3 self-end md:self-center">
+                    <div class="hidden lg:flex flex-col text-right mr-2 border-r border-emerald-700/60 pr-4">
+                        <span class="text-xs text-emerald-300 font-medium" id="live-clock"></span>
+                        <span class="text-[11px] text-emerald-200/70" id="header-phone-display">Ph: +91 98421 00000</span>
+                    </div>
+                    <button onclick="openNewBookingModal()" class="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-semibold px-3.5 py-2 rounded-xl text-sm flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>New Check-In</span>
+                    </button>
+                    <button onclick="openSettingsModal()" class="bg-emerald-800/80 hover:bg-emerald-700 text-white border border-emerald-700 px-3 py-2 rounded-xl text-sm flex items-center gap-1.5 transition cursor-pointer" title="Property & Tariff Settings">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Settings</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="bg-emerald-950/60 border-t border-emerald-800/60">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto gap-1 sm:gap-2 py-1.5">
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition whitespace-nowrap bg-white text-emerald-950 shadow-sm">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    Live Room Status
+                </button>
+                <button onclick="switchTab('bookings')" id="tab-bookings" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition whitespace-nowrap text-emerald-100 hover:bg-emerald-800/60">
+                    <i data-lucide="receipt" class="w-4 h-4"></i>
+                    Bookings & Billing Ledger
+                </button>
+                <button onclick="switchTab('quickbill')" id="tab-quickbill" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition whitespace-nowrap text-emerald-100 hover:bg-emerald-800/60">
+                    <i data-lucide="calculator" class="w-4 h-4"></i>
+                    Walk-In / Quick Invoice
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- KPI Summary Strip -->
+        <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-6">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Rooms</p>
+                    <p class="text-2xl font-bold text-slate-800 mt-1" id="kpi-total">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <i data-lucide="door-closed" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-emerald-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-emerald-600 uppercase tracking-wider">Available Now</p>
+                    <p class="text-2xl font-bold text-emerald-700 mt-1" id="kpi-available">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-rose-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-rose-600 uppercase tracking-wider">Occupied</p>
+                    <p class="text-2xl font-bold text-rose-700 mt-1" id="kpi-occupied">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-amber-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-amber-600 uppercase tracking-wider">Cleaning / Maint.</p>
+                    <p class="text-2xl font-bold text-amber-700 mt-1" id="kpi-cleaning">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-teal-200/80 shadow-sm flex items-center justify-between col-span-2 sm:col-span-1">
+                <div>
+                    <p class="text-xs font-medium text-teal-700 uppercase tracking-wider">Total Revenue</p>
+                    <p class="text-2xl font-bold text-teal-800 mt-1 font-mono" id="kpi-revenue">₹0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                    <i data-lucide="indian-rupee" class="w-5 h-5"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 1: LIVE ROOM STATUS DASHBOARD -->
+        <div id="view-dashboard" class="space-y-6">
+            <!-- Filter & Legend Bar -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold text-slate-500 uppercase mr-1">Filter:</span>
+                    <button onclick="filterRooms('ALL')" class="room-filter-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white transition" data-filter="ALL">All Rooms</button>
+                    <button onclick="filterRooms('Available')" class="room-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition" data-filter="Available">Available</button>
+                    <button onclick="filterRooms('Occupied')" class="room-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition" data-filter="Occupied">Occupied</button>
+                    <button onclick="filterRooms('Cleaning')" class="room-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 transition" data-filter="Cleaning">Cleaning</button>
+                    <button onclick="filterRooms('Reserved')" class="room-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 transition" data-filter="Reserved">Reserved</button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="openAddRoomModal()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add New Room
+                    </button>
+                </div>
+            </div>
+
+            <!-- Room Cards Grid -->
+            <div id="rooms-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </div>
+
+        <!-- TAB 2: BOOKINGS & BILLING LEDGER -->
+        <div id="view-bookings" class="hidden space-y-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex flex-col sm:flex-row gap-3 flex-1">
+                    <div class="relative flex-1 max-w-md">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="booking-search" onkeyup="renderBookingsTable()" placeholder="Search guest name, phone, room no, vehicle, invoice #..." class="w-full pl-10 pr-4 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <select id="booking-status-filter" onchange="renderBookingsTable()" class="px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+                        <option value="ALL">All Bookings</option>
+                        <option value="Active">Checked-In (Active)</option>
+                        <option value="Reserved">Advance Reserved</option>
+                        <option value="Checked-Out">Checked-Out / Settled</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="exportToCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        Export Ledger (CSV)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bookings Table -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <th class="py-3.5 px-4">Invoice / Room</th>
+                                <th class="py-3.5 px-4">Guest Details</th>
+                                <th class="py-3.5 px-4">Stay Duration</th>
+                                <th class="py-3.5 px-4 text-right">Total Bill</th>
+                                <th class="py-3.5 px-4 text-right">Balance Due</th>
+                                <th class="py-3.5 px-4 text-center">Status</th>
+                                <th class="py-3.5 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookings-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="empty-bookings-state" class="hidden py-12 text-center">
+                    <i data-lucide="folder-open" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+                    <p class="text-slate-500 font-medium">No booking records found matching your filter.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: WALK-IN / QUICK INVOICE CALCULATOR -->
+        <div id="view-quickbill" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Calculator Inputs -->
+                <div class="lg:col-span-6 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+                    <div class="border-b border-slate-100 pb-3">
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-600"></i>
+                            Quick Estimate & Instant Bill Generator
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Generate an instant room tariff estimate or walk-in bill without creating a full room block.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Guest / Customer Name</label>
+                            <input type="text" id="qb-name" oninput="updateQuickBill()" value="Walk-in Guest" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number</label>
+                            <input type="text" id="qb-phone" oninput="updateQuickBill()" placeholder="+91 98765 43210" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Room Category / No.</label>
+                            <input type="text" id="qb-room" oninput="updateQuickBill()" value="Deluxe AC (Room 201)" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tariff Per Night (₹)</label>
+                            <input type="number" id="qb-rate" oninput="updateQuickBill()" value="1800" min="0" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Number of Nights</label>
+                            <input type="number" id="qb-nights" oninput="updateQuickBill()" value="2" min="1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Extra Bed / Food / Cab (₹)</label>
+                            <input type="number" id="qb-extras" oninput="updateQuickBill()" value="350" min="0" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Discount (₹)</label>
+                            <input type="number" id="qb-discount" oninput="updateQuickBill()" value="0" min="0" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">GST %</label>
+                            <select id="qb-gst" onchange="updateQuickBill()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+                                <option value="0">0% (Exempt / Non-GST)</option>
+                                <option value="12" selected>12% GST</option>
+                                <option value="18">18% GST</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex flex-wrap gap-2">
+                        <button onclick="printQuickBill()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 transition">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Print Estimate / Bill
+                        </button>
+                        <button onclick="shareQuickBillWhatsApp()" class="bg-[#25D366] hover:bg-[#20bd5a] text-white text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 transition">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i> Send on WhatsApp
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Live Invoice Preview -->
+                <div class="lg:col-span-6">
+                    <div id="quick-bill-preview" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <p>© 2026 <strong class="text-slate-700">SKM ROOMS</strong> — Kodaikanal Main Road, Ganguvarpatti (Genguvarpatti), Theni District, TN - 625203</p>
+            <p class="flex items-center gap-1">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                Auto-saved locally on your device
+            </p>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: NEW BOOKING / CHECK-IN MODAL                                 -->
+    <!-- ===================================================================== -->
+    <div id="booking-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-emerald-900 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="calendar-plus" class="w-5 h-5 text-amber-400"></i>
+                    <h3 class="text-lg font-bold" id="booking-modal-title">New Room Check-In / Reservation</h3>
+                </div>
+                <button onclick="closeModal('booking-modal')" class="text-emerald-200 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="edit-booking-id">
+
+                <!-- Section A: Room & Stay Timing -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-4">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                        <i data-lucide="bed-double" class="w-4 h-4"></i> 1. Room & Stay Schedule
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Select Room *</label>
+                            <select id="bk-room" required onchange="onBookingRoomChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <!-- Populated via JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Booking Type *</label>
+                            <select id="bk-status" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <option value="Active">Immediate Check-In</option>
+                                <option value="Reserved">Advance Reservation</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Room Tariff / Night (₹) *</label>
+                            <input type="number" id="bk-tariff" required min="0" oninput="calculateBookingPreview()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl font-mono focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Check-In Date & Time *</label>
+                            <input type="datetime-local" id="bk-checkin" required onchange="calculateNightsFromDates()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Check-Out Date & Time *</label>
+                            <input type="datetime-local" id="bk-checkout" required onchange="calculateNightsFromDates()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Total Nights (Days) *</label>
+                            <input type="number" id="bk-nights" required min="1" value="1" oninput="calculateBookingPreview()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl font-mono font-bold text-emerald-800 bg-emerald-50/50 focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section B: Guest & Transit Details -->
+                <div class="space-y-3.5">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                        <i data-lucide="user-check" class="w-4 h-4"></i> 2. Guest & Transit Information
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Guest Full Name *</label>
+                            <input type="text" id="bk-guest-name" required placeholder="e.g., Karthikeyan Subramanian" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number *</label>
+                            <input type="tel" id="bk-phone" required placeholder="e.g., 98421 54321" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">ID Proof Type</label>
+                            <select id="bk-id-type" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <option value="Aadhaar Card">Aadhaar Card</option>
+                                <option value="Driving License">Driving License</option>
+                                <option value="Passport">Passport</option>
+                                <option value="Voter ID">Voter ID</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">ID Proof Number</label>
+                            <input type="text" id="bk-id-number" placeholder="XXXX-XXXX-1234" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl font-mono focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Vehicle No. (Kodaikanal Transit)</label>
+                            <input type="text" id="bk-vehicle" placeholder="TN 59 AB 1234" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl uppercase font-mono focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Adults</label>
+                            <input type="number" id="bk-adults" min="1" value="2" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Children</label>
+                            <input type="number" id="bk-children" min="0" value="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Coming From (City / Address)</label>
+                            <input type="text" id="bk-city" placeholder="e.g., Madurai / Chennai / Bengaluru" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section C: Billing, Add-ons & Advance -->
+                <div class="bg-amber-50/60 p-4 rounded-xl border border-amber-200/80 space-y-3.5">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                        <i data-lucide="indian-rupee" class="w-4 h-4"></i> 3. Charges, Add-ons & Advance Payment
+                    </h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Extra Beds</label>
+                            <input type="number" id="bk-extrabeds" min="0" value="0" oninput="calculateBookingPreview()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Extra Bed Rate (₹)</label>
+                            <input type="number" id="bk-extrabed-rate" min="0" value="300" oninput="calculateBookingPreview()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Food / Tea / Cab (₹)</label>
+                            <input type="number" id="bk-services" min="0" value="0" oninput="calculateBookingPreview()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Discount (₹)</label>
+                            <input type="number" id="bk-discount" min="0" value="0" oninput="calculateBookingPreview()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-mono">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">GST Tax Slab</label>
+                            <select id="bk-gst" onchange="calculateBookingPreview()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                                <option value="0">0% (No GST)</option>
+                                <option value="12">12% GST</option>
+                                <option value="18">18% GST</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Advance Paid (₹)</label>
+                            <input type="number" id="bk-advance" min="0" value="0" oninput="calculateBookingPreview()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-mono font-semibold text-emerald-700">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Mode</label>
+                            <select id="bk-payment-mode" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                                <option value="Cash">Cash</option>
+                                <option value="UPI / GPay / PhonePe">UPI / GPay / PhonePe</option>
+                                <option value="Card">Debit / Credit Card</option>
+                                <option value="Bank Transfer">Bank Transfer</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Live Summary Strip -->
+                    <div class="bg-white p-3 rounded-xl border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <div>
+                            <span class="text-slate-500 text-xs">Grand Total:</span>
+                            <span class="font-bold font-mono text-slate-900 ml-1" id="bk-preview-total">₹0</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 text-xs">Advance:</span>
+                            <span class="font-bold font-mono text-emerald-600 ml-1" id="bk-preview-advance">₹0</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 text-xs">Balance Due:</span>
+                            <span class="font-bold font-mono text-rose-600 ml-1" id="bk-preview-balance">₹0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('booking-modal')" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Cancel</button>
+                    <button type="submit" class="px-6 py-2.5 text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl shadow-md flex items-center gap-2 transition">
+                        <i data-lucide="check" class="w-4 h-4"></i> Save Booking & Check-In
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: INVOICE VIEWER, ADD-ON EDITOR & CHECKOUT MODAL               -->
+    <!-- ===================================================================== -->
+    <div id="invoice-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <!-- Modal Header (Hidden on Print) -->
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between no-print">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="file-text" class="w-5 h-5 text-amber-400"></i>
+                    <h3 class="text-lg font-bold">Guest Folio & Tax Invoice</h3>
+                </div>
+                <button onclick="closeModal('invoice-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 max-h-[85vh] overflow-y-auto space-y-5">
+                <!-- Quick Add-on / Payment Adjustment Bar (No Print) -->
+                <div id="invoice-quick-controls" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 no-print">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Quick Folio Update (Before Print / Checkout)</span>
+                        <span id="inv-status-pill" class="px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nights Stayed</label>
+                            <input type="number" id="inv-edit-nights" min="1" onchange="updateActiveInvoiceField()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Food / Cab / Services (₹)</label>
+                            <input type="number" id="inv-edit-services" min="0" onchange="updateActiveInvoiceField()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Discount (₹)</label>
+                            <input type="number" id="inv-edit-discount" min="0" onchange="updateActiveInvoiceField()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Total Paid / Advance (₹)</label>
+                            <input type="number" id="inv-edit-paid" min="0" onchange="updateActiveInvoiceField()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white font-mono text-emerald-700 font-bold">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PRINTABLE INVOICE PAPER -->
+                <div id="printable-invoice-container" class="bg-white border border-slate-300 rounded-xl p-6 sm:p-8 shadow-xs text-slate-800">
+                    <!-- Rendered dynamically via renderInvoiceDocument() -->
+                </div>
+
+                <!-- Action Buttons (No Print) -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 no-print">
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 transition">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Print / Save PDF
+                        </button>
+                        <button onclick="shareActiveInvoiceWhatsApp()" class="bg-[#25D366] hover:bg-[#20bd5a] text-white text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 transition">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp Bill
+                        </button>
+                    </div>
+
+                    <div id="checkout-action-wrapper">
+                        <button onclick="completeGuestCheckout()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-md flex items-center gap-2 transition">
+                            <i data-lucide="log-out" class="w-4 h-4"></i> Settle & Check-Out Guest
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: PROPERTY & TARIFF SETTINGS MODAL                             -->
+    <!-- ===================================================================== -->
+    <div id="settings-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-emerald-900 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="settings" class="w-5 h-5 text-amber-400"></i>
+                    <h3 class="text-lg font-bold">SKM ROOMS — Property & Billing Settings</h3>
+                </div>
+                <button onclick="closeModal('settings-modal')" class="text-emerald-200 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveSettings(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Property / Guest House Name</label>
+                    <input type="text" id="set-name" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Full Address (Printed on Invoices)</label>
+                    <textarea id="set-address" rows="2" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"></textarea>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Reception Phone Number(s)</label>
+                        <input type="text" id="set-phone" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">GSTIN (Optional)</label>
+                        <input type="text" id="set-gstin" placeholder="33XXXXX0000X1Z5" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl uppercase font-mono">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Invoice Footer Note</label>
+                    <input type="text" id="set-footer" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" onclick="resetDemoData()" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-xl transition">
+                        Reset Sample Data
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeModal('settings-modal')" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+                        <button type="submit" class="px-5 py-2 text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl shadow-sm">Save Settings</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: ADD NEW ROOM MODAL                                           -->
+    <!-- ===================================================================== -->
+    <div id="add-room-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-emerald-900 text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="text-base font-bold">Add Room to SKM ROOMS</h3>
+                <button onclick="closeModal('add-room-modal')" class="text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleAddRoom(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Room Number / Name *</label>
+                    <input type="text" id="new-room-number" required placeholder="e.g., 303 or Cottage 1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Room Category *</label>
+                    <select id="new-room-type" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                        <option value="Standard Non-AC">Standard Non-AC</option>
+                        <option value="Deluxe AC">Deluxe AC</option>
+                        <option value="Twin Bed AC">Twin Bed AC</option>
+                        <option value="Family Suite (4 Bed)">Family Suite (4 Bed)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Default Daily Tariff (₹) *</label>
+                    <input type="number" id="new-room-rate" required min="100" value="1500" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl font-mono">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('add-room-modal')" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold bg-emerald-700 text-white rounded-xl">Add Room</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION LOGIC (VANILLA JS + LOCALSTORAGE)                         -->
+    <!-- ===================================================================== -->
+    <script>
+        // Storage Keys
+        const STORAGE_KEYS = {
+            SETTINGS: 'skm_rooms_settings_v1',
+            ROOMS: 'skm_rooms_list_v1',
+            BOOKINGS: 'skm_rooms_bookings_v1'
+        };
+
+        // Default Property Settings
+        const DEFAULT_SETTINGS = {
+            name: 'SKM ROOMS',
+            address: 'Kodaikanal Main Road, Ganguvarpatti (Genguvarpatti), Theni District, Tamil Nadu - 625203',
+            phone: '+91 98421 45678 / +91 94432 89012',
+            gstin: '',
+            footerNote: 'Thank you for staying at SKM ROOMS, Ganguvarpatti! Have a safe & pleasant journey to Kodaikanal.'
+        };
+
+        // Default Initial Rooms
+        const DEFAULT_ROOMS = [
+            { id: 'r101', number: '101', type: 'Standard Non-AC', rate: 1000, status: 'Available', capacity: '2 Adults' },
+            { id: 'r102', number: '102', type: 'Standard Non-AC', rate: 1000, status: 'Occupied', capacity: '2 Adults' },
+            { id: 'r103', number: '103', type: 'Twin Bed Non-AC', rate: 1200, status: 'Cleaning', capacity: '2 Adults' },
+            { id: 'r201', number: '201', type: 'Deluxe AC', rate: 1600, status: 'Occupied', capacity: '2 Adults + 1 Child' },
+            { id: 'r202', number: '202', type: 'Deluxe AC', rate: 1600, status: 'Available', capacity: '2 Adults + 1 Child' },
+            { id: 'r203', number: '203', type: 'Deluxe AC', rate: 1600, status: 'Reserved', capacity: '2 Adults + 1 Child' },
+            { id: 'r301', number: '301', type: 'Family Suite AC', rate: 2500, status: 'Available', capacity: '4 Adults' },
+            { id: 'r302', number: '302', type: 'Family Suite AC', rate: 2500, status: 'Available', capacity: '4 Adults' }
+        ];
+
+        // Helper for relative ISO dates
+        function getOffsetDateTime(daysOffset, hour = 12) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            d.setHours(hour, 0, 0, 0);
+            const tzOffset = d.getTimezoneOffset() * 60000;
+            return new Date(d - tzOffset).toISOString().slice(0, 16);
+        }
+
+        // Default Realistic Bookings
+        const DEFAULT_BOOKINGS = [
+            {
+                id: 'bk-1001',
+                invoiceNo: 'SKM-2026-001',
+                roomId: 'r102',
+                roomNumber: '102',
+                roomType: 'Standard Non-AC',
+                guestName: 'Ramesh Kannan',
+                phone: '98421 77889',
+                idType: 'Aadhaar Card',
+                idNumber: '4589-2210-9832',
+                vehicleNo: 'TN 58 BX 4512',
+                adults: 2,
+                children: 0,
+                city: 'Madurai',
+                checkIn: getOffsetDateTime(-1, 14),
+                checkOut: getOffsetDateTime(1, 11),
+                nights: 2,
+                tariff: 1000,
+                extraBeds: 0,
+                extraBedRate: 300,
+                services: 150,
+                discount: 0,
+                gstPercent: 0,
+                advancePaid: 1000,
+                paymentMode: 'UPI / GPay / PhonePe',
+                status: 'Active',
+                createdAt: new Date().toISOString()
+            },
+            {
+                id: 'bk-1002',
+                invoiceNo: 'SKM-2026-002',
+                roomId: 'r201',
+                roomNumber: '201',
+                roomType: 'Deluxe AC',
+                guestName: 'Dr. Vigneshwaran S',
+                phone: '94440 11223',
+                idType: 'Driving License',
+                idNumber: 'TN07 2018004512',
+                vehicleNo: 'TN 07 CK 9001',
+                adults: 2,
+                children: 1,
+                city: 'Chennai',
+                checkIn: getOffsetDateTime(0, 10),
+                checkOut: getOffsetDateTime(2, 11),
+                nights: 2,
+                tariff: 1600,
+                extraBeds: 1,
+                extraBedRate: 300,
+                services: 250,
+                discount: 200,
+                gstPercent: 12,
+                advancePaid: 2000,
+                paymentMode: 'Card',
+                status: 'Active',
+                createdAt: new Date().toISOString()
+            },
+            {
+                id: 'bk-1003',
+                invoiceNo: 'SKM-2026-003',
+                roomId: 'r203',
+                roomNumber: '203',
+                roomType: 'Deluxe AC',
+                guestName: 'Praveen Kumar',
+                phone: '99520 33445',
+                idType: 'Aadhaar Card',
+                idNumber: '7812-5541-3098',
+                vehicleNo: 'KA 01 MJ 7721',
+                adults: 2,
+                children: 0,
+                city: 'Bengaluru',
+                checkIn: getOffsetDateTime(1, 12),
+                checkOut: getOffsetDateTime(3, 11),
+                nights: 2,
+                tariff: 1600,
+                extraBeds: 0,
+                extraBedRate: 300,
+                services: 0,
+                discount: 0,
+                gstPercent: 0,
+                advancePaid: 1500,
+                paymentMode: 'UPI / GPay / PhonePe',
+                status: 'Reserved',
+                createdAt: new Date().toISOString()
+            },
+            {
+                id: 'bk-1000',
+                invoiceNo: 'SKM-2026-000',
+                roomId: 'r301',
+                roomNumber: '301',
+                roomType: 'Family Suite AC',
+                guestName: 'Senthil Murugan & Family',
+                phone: '98940 66554',
+                idType: 'Aadhaar Card',
+                idNumber: '6234-8891-1120',
+                vehicleNo: 'TN 60 P 3322',
+                adults: 4,
+                children: 1,
+                city: 'Theni',
+                checkIn: getOffsetDateTime(-2, 13),
+                checkOut: getOffsetDateTime(-1, 11),
+                nights: 1,
+                tariff: 2500,
+                extraBeds: 0,
+                extraBedRate: 300,
+                services: 300,
+                discount: 100,
+                gstPercent: 0,
+                advancePaid: 2700,
+                paymentMode: 'Cash',
+                status: 'Checked-Out',
+                createdAt: new Date().toISOString()
+            }
+        ];
+
+        // Global App State
+        let settings = {};
+        let rooms = [];
+        let bookings = [];
+        let currentRoomFilter = 'ALL';
+        let activeInvoiceBookingId = null;
+
+        // Initialize App
+        function initApp() {
+            loadData();
+            applySettingsToUI();
+            renderAll();
+            updateQuickBill();
+            startClock();
+            lucide.createIcons();
+        }
+
+        function loadData() {
+            const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+            const savedRooms = localStorage.getItem(STORAGE_KEYS.ROOMS);
+            const savedBookings = localStorage.getItem(STORAGE_KEYS.BOOKINGS);
+
+            settings = savedSettings ? JSON.parse(savedSettings) : { ...DEFAULT_SETTINGS };
+            rooms = savedRooms ? JSON.parse(savedRooms) : JSON.parse(JSON.stringify(DEFAULT_ROOMS));
+            bookings = savedBookings ? JSON.parse(savedBookings) : JSON.parse(JSON.stringify(DEFAULT_BOOKINGS));
+
+            if (!savedSettings) saveData();
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+            localStorage.setItem(STORAGE_KEYS.ROOMS, JSON.stringify(rooms));
+            localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(bookings));
+        }
+
+        function applySettingsToUI() {
+            document.getElementById('header-hotel-name').textContent = settings.name;
+            document.getElementById('header-hotel-address').textContent = settings.address;
+            document.getElementById('header-phone-display').textContent = 'Ph: ' + settings.phone;
+        }
+
+        function startClock() {
+            const update = () => {
+                const now = new Date();
+                document.getElementById('live-clock').textContent = now.toLocaleDateString('en-IN', {
+                    weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            };
+            update();
+            setInterval(update, 30000);
+        }
+
+        // Format Currency INR
+        function formatINR(amount) {
+            return '₹' + Number(amount || 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            });
+        }
+
+        // Calculate Booking Financials
+        function calculateFinancials(b) {
+            const roomTotal = Number(b.tariff || 0) * Number(b.nights || 1);
+            const extraBedTotal = Number(b.extraBeds || 0) * Number(b.extraBedRate || 0) * Number(b.nights || 1);
+            const servicesTotal = Number(b.services || 0);
+            const discount = Number(b.discount || 0);
+            const taxableSubtotal = Math.max(0, roomTotal + extraBedTotal + servicesTotal - discount);
+            const gstPercent = Number(b.gstPercent || 0);
+            const gstAmount = Math.round((taxableSubtotal * gstPercent) / 100);
+            const grandTotal = taxableSubtotal + gstAmount;
+            const paid = Number(b.advancePaid || 0);
+            const balanceDue = grandTotal - paid;
+
+            return {
+                roomTotal,
+                extraBedTotal,
+                servicesTotal,
+                discount,
+                taxableSubtotal,
+                gstPercent,
+                gstAmount,
+                grandTotal,
+                paid,
+                balanceDue
+            };
+        }
+
+        // Render Everything
+        function renderAll() {
+            updateKPIs();
+            renderRoomsGrid();
+            renderBookingsTable();
+            lucide.createIcons();
+        }
+
+        // Update Top KPI Cards
+        function updateKPIs() {
+            const total = rooms.length;
+            const available = rooms.filter(r => r.status === 'Available').length;
+            const occupied = rooms.filter(r => r.status === 'Occupied').length;
+            const cleaning = rooms.filter(r => r.status === 'Cleaning').length;
+
+            // Total collected/billed revenue across bookings
+            const totalRevenue = bookings.reduce((sum, b) => {
+                const fin = calculateFinancials(b);
+                return sum + (b.status === 'Checked-Out' ? fin.grandTotal : fin.paid);
+            }, 0);
+
+            document.getElementById('kpi-total').textContent = total;
+            document.getElementById('kpi-available').textContent = available;
+            document.getElementById('kpi-occupied').textContent = occupied;
+            document.getElementById('kpi-cleaning').textContent = cleaning;
+            document.getElementById('kpi-revenue').textContent = formatINR(totalRevenue);
+        }
+
+        // Filter Rooms
+        function filterRooms(status) {
+            currentRoomFilter = status;
+            document.querySelectorAll('.room-filter-btn').forEach(btn => {
+                if (btn.dataset.filter === status) {
+                    btn.classList.add('ring-2', 'ring-offset-1', 'ring-slate-800');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-offset-1', 'ring-slate-800');
+                }
+            });
+            renderRoomsGrid();
+            lucide.createIcons();
+        }
+
+        // Render Live Room Status Cards
+        function renderRoomsGrid() {
+            const grid = document.getElementById('rooms-grid');
+            const filtered = currentRoomFilter === 'ALL'
+                ? rooms
+                : rooms.filter(r => r.status === currentRoomFilter);
+
+            grid.innerHTML = filtered.map(room => {
+                // Find active or reserved booking for this room
+                const activeBooking = bookings.find(b =>
+                    b.roomId === room.id && (b.status === 'Active' || b.status === 'Reserved')
+                );
+
+                let statusConfig = {
+                    badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                    border: 'border-slate-200 hover:border-emerald-400',
+                    headerBg: 'bg-emerald-50/70',
+                    dot: 'bg-emerald-500'
+                };
+
+                if (room.status === 'Occupied') {
+                    statusConfig = {
+                        badge: 'bg-rose-100 text-rose-800 border-rose-200',
+                        border: 'border-rose-200 hover:border-rose-400',
+                        headerBg: 'bg-rose-50/70',
+                        dot: 'bg-rose-500'
+                    };
+                } else if (room.status === 'Cleaning') {
+                    statusConfig = {
+                        badge: 'bg-amber-100 text-amber-800 border-amber-200',
+                        border: 'border-amber-200 hover:border-amber-400',
+                        headerBg: 'bg-amber-50/70',
+                        dot: 'bg-amber-500'
+                    };
+                } else if (room.status === 'Reserved') {
+                    statusConfig = {
+                        badge: 'bg-blue-100 text-blue-800 border-blue-200',
+                        border: 'border-blue-200 hover:border-blue-400',
+                        headerBg: 'bg-blue-50/70',
+                        dot: 'bg-blue-500'
+                    };
+                }
+
+                let guestSection = '';
+                let actionButtons = '';
+
+                if ((room.status === 'Occupied' || room.status === 'Reserved') && activeBooking) {
+                    const fin = calculateFinancials(activeBooking);
+                    const checkOutFormatted = new Date(activeBooking.checkOut).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+                    guestSection = `
+                        <div class="mt-3 pt-3 border-t border-slate-100 space-y-1.5 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-slate-800 truncate">${activeBooking.guestName}</span>
+                                <span class="font-mono text-[11px] text-slate-500">${activeBooking.nights}N</span>
+                            </div>
+                            <div class="flex items-center justify-between text-slate-500">
+                                <span><i data-lucide="phone" class="w-3 h-3 inline mr-1"></i>${activeBooking.phone}</span>
+                                ${activeBooking.vehicleNo ? `<span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-[10px]">${activeBooking.vehicleNo}</span>` : ''}
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] pt-1">
+                                <span class="text-slate-500">Out: ${checkOutFormatted}</span>
+                                <span class="font-bold font-mono ${fin.balanceDue > 0 ? 'text-rose-600' : 'text-emerald-600'}">
+                                    Due: ${formatINR(fin.balanceDue)}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+
+                    if (room.status === 'Occupied') {
+                        actionButtons = `
+                            <button onclick="openInvoiceModal('${activeBooking.id}')" class="w-full py-2 px-3 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition">
+                                <i data-lucide="receipt" class="w-3.5 h-3.5"></i> View Bill / Check-Out
+                            </button>
+                        `;
+                    } else {
+                        actionButtons = `
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="checkInReservedBooking('${activeBooking.id}')" class="py-2 px-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1 transition">
+                                    <i data-lucide="key" class="w-3.5 h-3.5"></i> Check-In
+                                </button>
+                                <button onclick="openInvoiceModal('${activeBooking.id}')" class="py-2 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl flex items-center justify-center gap-1 transition">
+                                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Folio
+                                </button>
+                            </div>
+                        `;
+                    }
+                } else if (room.status === 'Cleaning') {
+                    guestSection = `
+                        <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-amber-700 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+                            <span>Housekeeping & sanitization in progress.</span>
+                        </div>
+                    `;
+                    actionButtons = `
+                        <button onclick="markRoomAvailable('${room.id}')" class="w-full py-2 px-3 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Mark Clean & Available
+                        </button>
+                    `;
+                } else {
+                    guestSection = `
+                        <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
+                            <span>Ready for immediate check-in</span>
+                            <span class="text-emerald-700 font-semibold">${room.capacity}</span>
+                        </div>
+                    `;
+                    actionButtons = `
+                        <div class="flex gap-2">
+                            <button onclick="openNewBookingModal('${room.id}')" class="flex-1 py-2 px-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition">
+                                <i data-lucide="log-in" class="w-3.5 h-3.5"></i> Check-In / Book
+                            </button>
+                            <button onclick="setRoomMaintenance('${room.id}')" title="Mark for Cleaning" class="p-2 bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-700 rounded-xl transition">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="bg-white rounded-2xl border ${statusConfig.border} shadow-sm transition flex flex-col justify-between overflow-hidden">
+                        <div>
+                            <div class="${statusConfig.headerBg} px-4 py-3 flex items-center justify-between border-b border-slate-100">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-lg font-extrabold text-slate-900">Room ${room.number}</span>
+                                </div>
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${statusConfig.badge} flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full ${statusConfig.dot}"></span>
+                                    ${room.status}
+                                </span>
+                            </div>
+
+                            <div class="p-4">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-slate-600">${room.type}</span>
+                                    <span class="text-sm font-bold font-mono text-emerald-800">${formatINR(room.rate)}<span class="text-[11px] font-sans font-normal text-slate-400">/night</span></span>
+                                </div>
+                                ${guestSection}
+                            </div>
+                        </div>
+
+                        <div class="px-4 pb-4 pt-1">
+                            ${actionButtons}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Room Quick Status Transitions
+        function markRoomAvailable(roomId) {
+            const room = rooms.find(r => r.id === roomId);
+            if (room) {
+                room.status = 'Available';
+                saveData();
+                renderAll();
+                showToast(`Room ${room.number} is now Clean & Available.`);
+            }
+        }
+
+        function setRoomMaintenance(roomId) {
+            const room = rooms.find(r => r.id === roomId);
+            if (room) {
+                room.status = 'Cleaning';
+                saveData();
+                renderAll();
+                showToast(`Room ${room.number} marked for Cleaning.`);
+            }
+        }
+
+        function checkInReservedBooking(bookingId) {
+            const booking = bookings.find(b => b.id === bookingId);
+            if (!booking) return;
+            booking.status = 'Active';
+            const room = rooms.find(r => r.id === booking.roomId);
+            if (room) room.status = 'Occupied';
+            saveData();
+            renderAll();
+            showToast(`Guest ${booking.guestName} checked into Room ${booking.roomNumber}!`);
+        }
+
+        // =====================================================================
+        // NEW BOOKING MODAL LOGIC
+        // =====================================================================
+        function openNewBookingModal(preselectedRoomId = null) {
+            document.getElementById('booking-form').reset();
+            document.getElementById('edit-booking-id').value = '';
+            document.getElementById('booking-modal-title').textContent = 'New Room Check-In / Reservation';
+
+            // Populate room dropdown
+            const roomSelect = document.getElementById('bk-room');
+            roomSelect.innerHTML = rooms.map(r => {
+                const statusTag = r.status === 'Available' ? '✓ Available' : `(${r.status})`;
+                return `<option value="${r.id}">Room ${r.number} — ${r.type} (${formatINR(r.rate)}) ${statusTag}</option>`;
+            }).join('');
+
+            if (preselectedRoomId) {
+                roomSelect.value = preselectedRoomId;
+            } else {
+                const firstAvail = rooms.find(r => r.status === 'Available');
+                if (firstAvail) roomSelect.value = firstAvail.id;
+            }
+
+            // Default Check-in (Now) and Check-out (Tomorrow 11:00 AM)
+            document.getElementById('bk-checkin').value = getOffsetDateTime(0, new Date().getHours());
+            document.getElementById('bk-checkout').value = getOffsetDateTime(1, 11);
+            document.getElementById('bk-nights').value = 1;
+
+            onBookingRoomChange();
+            document.getElementById('booking-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function onBookingRoomChange() {
+            const roomId = document.getElementById('bk-room').value;
+            const room = rooms.find(r => r.id === roomId);
+            if (room) {
+                document.getElementById('bk-tariff').value = room.rate;
+            }
+            calculateBookingPreview();
+        }
+
+        function calculateNightsFromDates() {
+            const inVal = document.getElementById('bk-checkin').value;
+            const outVal = document.getElementById('bk-checkout').value;
+            if (inVal && outVal) {
+                const d1 = new Date(inVal);
+                const d2 = new Date(outVal);
+                const diffTime = d2 - d1;
+                const diffDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+                document.getElementById('bk-nights').value = diffDays;
+                calculateBookingPreview();
+            }
+        }
+
+        function calculateBookingPreview() {
+            const tempBooking = {
+                tariff: document.getElementById('bk-tariff').value,
+                nights: document.getElementById('bk-nights').value,
+                extraBeds: document.getElementById('bk-extrabeds').value,
+                extraBedRate: document.getElementById('bk-extrabed-rate').value,
+                services: document.getElementById('bk-services').value,
+                discount: document.getElementById('bk-discount').value,
+                gstPercent: document.getElementById('bk-gst').value,
+                advancePaid: document.getElementById('bk-advance').value
+            };
+            const fin = calculateFinancials(tempBooking);
+            document.getElementById('bk-preview-total').textContent = formatINR(fin.grandTotal);
+            document.getElementById('bk-preview-advance').textContent = formatINR(fin.paid);
+            document.getElementById('bk-preview-balance').textContent = formatINR(fin.balanceDue);
+        }
+
+        function handleBookingSubmit(e) {
+            e.preventDefault();
+            const roomId = document.getElementById('bk-room').value;
+            const room = rooms.find(r => r.id === roomId);
+            if (!room) return;
+
+            const status = document.getElementById('bk-status').value;
+            const nextInvoiceNum = String(bookings.length + 1).padStart(3, '0');
+
+            const newBooking = {
+                id: 'bk-' + Date.now(),
+                invoiceNo: `SKM-2026-${nextInvoiceNum}`,
+                roomId: room.id,
+                roomNumber: room.number,
+                roomType: room.type,
+                guestName: document.getElementById('bk-guest-name').value.trim(),
+                phone: document.getElementById('bk-phone').value.trim(),
+                idType: document.getElementById('bk-id-type').value,
+                idNumber: document.getElementById('bk-id-number').value.trim(),
+                vehicleNo: document.getElementById('bk-vehicle').value.trim().toUpperCase(),
+                adults: Number(document.getElementById('bk-adults').value || 1),
+                children: Number(document.getElementById('bk-children').value || 0),
+                city: document.getElementById('bk-city').value.trim(),
+                checkIn: document.getElementById('bk-checkin').value,
+                checkOut: document.getElementById('bk-checkout').value,
+                nights: Math.max(1, Number(document.getElementById('bk-nights').value || 1)),
+                tariff: Number(document.getElementById('bk-tariff').value || 0),
+                extraBeds: Number(document.getElementById('bk-extrabeds').value || 0),
+                extraBedRate: Number(document.getElementById('bk-extrabed-rate').value || 0),
+                services: Number(document.getElementById('bk-services').value || 0),
+                discount: Number(document.getElementById('bk-discount').value || 0),
+                gstPercent: Number(document.getElementById('bk-gst').value || 0),
+                advancePaid: Number(document.getElementById('bk-advance').value || 0),
+                paymentMode: document.getElementById('bk-payment-mode').value,
+                status: status,
+                createdAt: new Date().toISOString()
+            };
+
+            // Update Room Status
+            room.status = status === 'Active' ? 'Occupied' : 'Reserved';
+
+            bookings.unshift(newBooking);
+            saveData();
+            closeModal('booking-modal');
+            renderAll();
+            showToast(`Booking ${newBooking.invoiceNo} created for ${newBooking.guestName}!`);
+        }
+
+        // =====================================================================
+        // BOOKINGS LEDGER TABLE & CSV EXPORT
+        // =====================================================================
+        function renderBookingsTable() {
+            const tbody = document.getElementById('bookings-table-body');
+            const emptyState = document.getElementById('empty-bookings-state');
+            const search = document.getElementById('booking-search').value.toLowerCase().trim();
+            const statusFilter = document.getElementById('booking-status-filter').value;
+
+            const filtered = bookings.filter(b => {
+                const matchesStatus = statusFilter === 'ALL' || b.status === statusFilter;
+                const matchesQuery = !search ||
+                    b.guestName.toLowerCase().includes(search) ||
+                    b.phone.toLowerCase().includes(search) ||
+                    b.roomNumber.toLowerCase().includes(search) ||
+                    b.invoiceNo.toLowerCase().includes(search) ||
+                    (b.vehicleNo && b.vehicleNo.toLowerCase().includes(search));
+                return matchesStatus && matchesQuery;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(b => {
+                const fin = calculateFinancials(b);
+                const inDate = new Date(b.checkIn).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+                const outDate = new Date(b.checkOut).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+
+                let badgeClass = 'bg-emerald-100 text-emerald-800';
+                if (b.status === 'Active') badgeClass = 'bg-rose-100 text-rose-800';
+                if (b.status === 'Reserved') badgeClass = 'bg-blue-100 text-blue-800';
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3.5 px-4">
+                            <div class="font-mono font-bold text-xs text-slate-700">${b.invoiceNo}</div>
+                            <span class="inline-block mt-0.5 px-2 py-0.5 text-[11px] font-bold bg-slate-100 text-slate-800 rounded">Room ${b.roomNumber}</span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-900">${b.guestName}</div>
+                            <div class="text-xs text-slate-500">${b.phone} ${b.city ? '• ' + b.city : ''}</div>
+                            ${b.vehicleNo ? `<span class="text-[10px] font-mono bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.2 rounded">${b.vehicleNo}</span>` : ''}
+                        </td>
+                        <td class="py-3.5 px-4 text-xs">
+                            <div class="font-medium text-slate-700">${inDate} → ${outDate}</div>
+                            <div class="text-slate-500">${b.nights} Night(s) • ${b.adults}A ${b.children > 0 ? b.children + 'C' : ''}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-800">
+                            ${formatINR(fin.grandTotal)}
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-mono font-bold ${fin.balanceDue > 0 ? 'text-rose-600' : 'text-emerald-600'}">
+                            ${fin.balanceDue > 0 ? formatINR(fin.balanceDue) : 'PAID'}
+                        </td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}">${b.status}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button onclick="openInvoiceModal('${b.id}')" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-lg inline-flex items-center gap-1 transition">
+                                <i data-lucide="receipt" class="w-3.5 h-3.5"></i> Bill / Folio
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function exportToCSV() {
+            const headers = ['Invoice No', 'Room', 'Room Type', 'Guest Name', 'Phone', 'City', 'Vehicle No', 'Check-In', 'Check-Out', 'Nights', 'Tariff', 'Extra Bed Total', 'Services', 'Discount', 'GST', 'Grand Total', 'Paid', 'Balance Due', 'Payment Mode', 'Status'];
+            const rows = bookings.map(b => {
+                const fin = calculateFinancials(b);
+                return [
+                    b.invoiceNo, b.roomNumber, b.roomType, `"${b.guestName}"`, b.phone, `"${b.city || ''}"`,
+                    b.vehicleNo || '', b.checkIn, b.checkOut, b.nights, b.tariff, fin.extraBedTotal,
+                    fin.servicesTotal, fin.discount, fin.gstAmount, fin.grandTotal, fin.paid, fin.balanceDue,
+                    b.paymentMode, b.status
+                ].join(',');
+            });
+
+            const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', `SKM_ROOMS_Ledger_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Booking & Billing Ledger exported to CSV.');
+        }
+
+        // =====================================================================
+        // INVOICE VIEWER, FOLIO EDITOR & CHECKOUT
+        // =====================================================================
+        function openInvoiceModal(bookingId) {
+            activeInvoiceBookingId = bookingId;
+            const b = bookings.find(item => item.id === bookingId);
+            if (!b) return;
+
+            document.getElementById('inv-edit-nights').value = b.nights;
+            document.getElementById('inv-edit-services').value = b.services;
+            document.getElementById('inv-edit-discount').value = b.discount;
+            document.getElementById('inv-edit-paid').value = b.advancePaid;
+
+            const statusPill = document.getElementById('inv-status-pill');
+            statusPill.textContent = b.status;
+            statusPill.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold ' +
+                (b.status === 'Checked-Out' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800');
+
+            // Show/hide checkout button if already checked out
+            const checkoutWrapper = document.getElementById('checkout-action-wrapper');
+            if (b.status === 'Checked-Out') {
+                checkoutWrapper.innerHTML = `<span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200 flex items-center gap-1.5"><i data-lucide="check-circle" class="w-4 h-4"></i> Checked-Out & Settled</span>`;
+            } else {
+                checkoutWrapper.innerHTML = `
+                    <button onclick="completeGuestCheckout()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-md flex items-center gap-2 transition">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> Settle & Check-Out Guest
+                    </button>
+                `;
+            }
+
+            renderInvoiceDocument(b);
+            document.getElementById('invoice-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function updateActiveInvoiceField() {
+            const b = bookings.find(item => item.id === activeInvoiceBookingId);
+            if (!b) return;
+
+            b.nights = Math.max(1, Number(document.getElementById('inv-edit-nights').value || 1));
+            b.services = Math.max(0, Number(document.getElementById('inv-edit-services').value || 0));
+            b.discount = Math.max(0, Number(document.getElementById('inv-edit-discount').value || 0));
+            b.advancePaid = Math.max(0, Number(document.getElementById('inv-edit-paid').value || 0));
+
+            saveData();
+            renderInvoiceDocument(b);
+            renderAll();
+        }
+
+        function renderInvoiceDocument(b) {
+            const fin = calculateFinancials(b);
+            const container = document.getElementById('printable-invoice-container');
+
+            const formatDT = (dt) => new Date(dt).toLocaleString('en-IN', {
+                day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+
+            container.innerHTML = `
+                <!-- Letterhead -->
+                <div class="flex flex-col sm:flex-row justify-between items-start border-b-2 border-emerald-900 pb-4 gap-4">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-emerald-950 tracking-tight">${settings.name}</h2>
+                        <p class="text-xs text-slate-600 max-w-md mt-1 leading-relaxed">${settings.address}</p>
+                        <p class="text-xs text-slate-700 font-medium mt-1">Phone: ${settings.phone}</p>
+                        ${settings.gstin ? `<p class="text-xs font-mono font-semibold text-slate-800 mt-0.5">GSTIN: ${settings.gstin}</p>` : ''}
+                    </div>
+                    <div class="sm:text-right">
+                        <span class="inline-block px-3 py-1 bg-emerald-900 text-white text-xs font-bold uppercase tracking-widest rounded">
+                            ${b.gstPercent > 0 ? 'Tax Invoice' : 'Guest Bill / Receipt'}
+                        </span>
+                        <p class="font-mono text-sm font-bold text-slate-900 mt-2">${b.invoiceNo}</p>
+                        <p class="text-xs text-slate-500">Date: ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                    </div>
+                </div>
+
+                <!-- Guest & Stay Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4 border-b border-slate-200 text-xs">
+                    <div class="space-y-1">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Billed To Guest</p>
+                        <p class="text-sm font-bold text-slate-900">${b.guestName}</p>
+                        <p class="text-slate-600">Mobile: <span class="font-medium text-slate-800">${b.phone}</span></p>
+                        ${b.city ? `<p class="text-slate-600">Address/City: ${b.city}</p>` : ''}
+                        ${b.idNumber ? `<p class="text-slate-600">${b.idType}: <span class="font-mono">${b.idNumber}</span></p>` : ''}
+                        ${b.vehicleNo ? `<p class="text-slate-600">Vehicle No: <span class="font-mono font-semibold">${b.vehicleNo}</span></p>` : ''}
+                    </div>
+                    <div class="space-y-1 sm:text-right">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Stay Particulars</p>
+                        <p class="text-sm font-bold text-emerald-900">Room ${b.roomNumber} (${b.roomType})</p>
+                        <p class="text-slate-600">Check-In: <span class="font-medium text-slate-800">${formatDT(b.checkIn)}</span></p>
+                        <p class="text-slate-600">Check-Out: <span class="font-medium text-slate-800">${formatDT(b.checkOut)}</span></p>
+                        <p class="text-slate-600">Occupancy: ${b.adults} Adult(s)${b.children > 0 ? `, ${b.children} Child(ren)` : ''} • ${b.nights} Night(s)</p>
+                    </div>
+                </div>
+
+                <!-- Itemized Table -->
+                <table class="w-full text-left border-collapse my-4 text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-300 text-slate-500 uppercase text-[10px]">
+                            <th class="py-2">#</th>
+                            <th class="py-2">Description</th>
+                            <th class="py-2 text-right">Rate</th>
+                            <th class="py-2 text-right">Qty / Nights</th>
+                            <th class="py-2 text-right">Amount (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        <tr>
+                            <td class="py-2.5 text-slate-500">1</td>
+                            <td class="py-2.5 font-medium text-slate-800">Room Tariff — Room ${b.roomNumber} (${b.roomType})</td>
+                            <td class="py-2.5 text-right font-mono">${formatINR(b.tariff)}</td>
+                            <td class="py-2.5 text-right font-mono">${b.nights}</td>
+                            <td class="py-2.5 text-right font-mono font-semibold">${formatINR(fin.roomTotal)}</td>
+                        </tr>
+                        ${b.extraBeds > 0 ? `
+                        <tr>
+                            <td class="py-2.5 text-slate-500">2</td>
+                            <td class="py-2.5 font-medium text-slate-800">Extra Bed / Mattress Charges</td>
+                            <td class="py-2.5 text-right font-mono">${formatINR(b.extraBedRate)}</td>
+                            <td class="py-2.5 text-right font-mono">${b.extraBeds} × ${b.nights}N</td>
+                            <td class="py-2.5 text-right font-mono font-semibold">${formatINR(fin.extraBedTotal)}</td>
+                        </tr>` : ''}
+                        ${fin.servicesTotal > 0 ? `
+                        <tr>
+                            <td class="py-2.5 text-slate-500">${b.extraBeds > 0 ? '3' : '2'}</td>
+                            <td class="py-2.5 font-medium text-slate-800">Food / Beverages / Local Cab / Add-on Services</td>
+                            <td class="py-2.5 text-right font-mono">${formatINR(fin.servicesTotal)}</td>
+                            <td class="py-2.5 text-right font-mono">1</td>
+                            <td class="py-2.5 text-right font-mono font-semibold">${formatINR(fin.servicesTotal)}</td>
+                        </tr>` : ''}
+                    </tbody>
+                </table>
+
+                <!-- Totals Summary -->
+                <div class="flex justify-end border-t border-slate-200 pt-3">
+                    <div class="w-full sm:w-72 space-y-1.5 text-xs">
+                        ${fin.discount > 0 ? `
+                        <div class="flex justify-between text-emerald-700">
+                            <span>Special Discount:</span>
+                            <span class="font-mono">- ${formatINR(fin.discount)}</span>
+                        </div>` : ''}
+                        <div class="flex justify-between text-slate-600">
+                            <span>Sub-Total:</span>
+                            <span class="font-mono font-semibold">${formatINR(fin.taxableSubtotal)}</span>
+                        </div>
+                        ${fin.gstPercent > 0 ? `
+                        <div class="flex justify-between text-slate-600">
+                            <span>CGST (${fin.gstPercent / 2}%) + SGST (${fin.gstPercent / 2}%):</span>
+                            <span class="font-mono">${formatINR(fin.gstAmount)}</span>
+                        </div>` : ''}
+                        <div class="flex justify-between text-sm font-extrabold text-slate-900 border-t border-slate-300 pt-1.5">
+                            <span>Grand Total:</span>
+                            <span class="font-mono">${formatINR(fin.grandTotal)}</span>
+                        </div>
+                        <div class="flex justify-between text-emerald-700 font-semibold">
+                            <span>Paid (${b.paymentMode}):</span>
+                            <span class="font-mono">${formatINR(fin.paid)}</span>
+                        </div>
+                        <div class="flex justify-between text-sm font-extrabold ${fin.balanceDue > 0 ? 'text-rose-600' : 'text-emerald-700'} bg-slate-50 px-2.5 py-1.5 rounded border border-slate-200">
+                            <span>Balance Payable:</span>
+                            <span class="font-mono">${formatINR(fin.balanceDue)}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Signatures & Footer -->
+                <div class="mt-8 pt-6 border-t border-dashed border-slate-300 flex flex-col sm:flex-row justify-between items-end gap-4 text-[11px] text-slate-500">
+                    <div class="max-w-sm">
+                        <p class="font-semibold text-slate-700">${settings.footerNote}</p>
+                        <p class="mt-0.5">Subject to Theni Jurisdiction.</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="h-8"></div>
+                        <p class="font-bold text-slate-700 border-t border-slate-400 pt-1 px-4">Authorized Signatory (${settings.name})</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function completeGuestCheckout() {
+            const b = bookings.find(item => item.id === activeInvoiceBookingId);
+            if (!b) return;
+
+            const fin = calculateFinancials(b);
+            // Automatically mark full bill as settled on checkout
+            b.advancePaid = fin.grandTotal;
+            b.status = 'Checked-Out';
+            b.checkOut = new Date().toISOString().slice(0, 16);
+
+            // Set room status to Cleaning
+            const room = rooms.find(r => r.id === b.roomId);
+            if (room) {
+                room.status = 'Cleaning';
+            }
+
+            saveData();
+            openInvoiceModal(b.id);
+            renderAll();
+            showToast(`Checked out ${b.guestName}. Room ${b.roomNumber} moved to Cleaning.`);
+        }
+
+        function shareActiveInvoiceWhatsApp() {
+            const b = bookings.find(item => item.id === activeInvoiceBookingId);
+            if (!b) return;
+            const fin = calculateFinancials(b);
+            const cleanPhone = b.phone.replace(/\D/g, '');
+            const waPhone = cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone;
+
+            const msg = `*${settings.name}*\n` +
+                `_${settings.address}_\n\n` +
+                `Hello *${b.guestName}*,\n` +
+                `Here is your stay summary & bill details:\n` +
+                `• Invoice: *${b.invoiceNo}*\n` +
+                `• Room: *${b.roomNumber} (${b.roomType})*\n` +
+                `• Duration: *${b.nights} Night(s)*\n` +
+                `• Total Bill: *${formatINR(fin.grandTotal)}*\n` +
+                `• Paid: *${formatINR(fin.paid)}*\n` +
+                `• Balance Due: *${formatINR(fin.balanceDue)}*\n\n` +
+                `Thank you for staying with us!`;
+
+            window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        // =====================================================================
+        // TAB 3: QUICK ESTIMATE / WALK-IN CALCULATOR
+        // =====================================================================
+        function updateQuickBill() {
+            const name = document.getElementById('qb-name').value || 'Walk-in Guest';
+            const phone = document.getElementById('qb-phone').value || 'N/A';
+            const room = document.getElementById('qb-room').value || 'Standard Room';
+            const rate = Number(document.getElementById('qb-rate').value || 0);
+            const nights = Math.max(1, Number(document.getElementById('qb-nights').value || 1));
+            const extras = Number(document.getElementById('qb-extras').value || 0);
+            const discount = Number(document.getElementById('qb-discount').value || 0);
+            const gstPct = Number(document.getElementById('qb-gst').value || 0);
+
+            const roomTotal = rate * nights;
+            const subTotal = Math.max(0, roomTotal + extras - discount);
+            const gstAmt = Math.round((subTotal * gstPct) / 100);
+            const grandTotal = subTotal + gstAmt;
+
+            const preview = document.getElementById('quick-bill-preview');
+            preview.innerHTML = `
+                <div class="border-b-2 border-emerald-900 pb-3 flex justify-between items-start">
+                    <div>
+                        <h3 class="text-xl font-extrabold text-emerald-950">${settings.name}</h3>
+                        <p class="text-[11px] text-slate-600 mt-0.5">${settings.address}</p>
+                        <p class="text-[11px] text-slate-700 font-medium">Ph: ${settings.phone}</p>
+                    </div>
+                    <span class="px-2.5 py-1 bg-amber-100 text-amber-900 text-[10px] font-bold uppercase rounded">Tariff Estimate</span>
+                </div>
+
+                <div class="py-3 border-b border-slate-100 text-xs flex justify-between">
+                    <div>
+                        <span class="text-slate-400">Guest:</span> <strong class="text-slate-800">${name}</strong>
+                        <div class="text-slate-500">Phone: ${phone}</div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-slate-400">Room:</span> <strong class="text-emerald-800">${room}</strong>
+                        <div class="text-slate-500">${nights} Night(s) @ ${formatINR(rate)}</div>
+                    </div>
+                </div>
+
+                <div class="py-3 space-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-slate-600">Room Charges (${nights} × ${formatINR(rate)})</span>
+                        <span class="font-mono font-semibold">${formatINR(roomTotal)}</span>
+                    </div>
+                    ${extras > 0 ? `
+                    <div class="flex justify-between">
+                        <span class="text-slate-600">Extra Bed / Food / Cab Charges</span>
+                        <span class="font-mono font-semibold">${formatINR(extras)}</span>
+                    </div>` : ''}
+                    ${discount > 0 ? `
+                    <div class="flex justify-between text-emerald-700">
+                        <span>Discount Applied</span>
+                        <span class="font-mono">- ${formatINR(discount)}</span>
+                    </div>` : ''}
+                    ${gstPct > 0 ? `
+                    <div class="flex justify-between text-slate-600">
+                        <span>GST (${gstPct}%)</span>
+                        <span class="font-mono">${formatINR(gstAmt)}</span>
+                    </div>` : ''}
+                    <div class="flex justify-between text-base font-extrabold text-slate-900 border-t border-slate-300 pt-2">
+                        <span>Net Payable Amount</span>
+                        <span class="font-mono text-emerald-800">${formatINR(grandTotal)}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function printQuickBill() {
+            const qbContent = document.getElementById('quick-bill-preview').innerHTML;
+            const printContainer = document.getElementById('printable-invoice-container');
+            printContainer.innerHTML = `<div class="p-4">${qbContent}</div>`;
+            window.print();
+        }
+
+        function shareQuickBillWhatsApp() {
+            const name = document.getElementById('qb-name').value || 'Guest';
+            const phone = document.getElementById('qb-phone').value.replace(/\D/g, '');
+            const room = document.getElementById('qb-room').value;
+            const rate = Number(document.getElementById('qb-rate').value || 0);
+            const nights = Math.max(1, Number(document.getElementById('qb-nights').value || 1));
+            const extras = Number(document.getElementById('qb-extras').value || 0);
+            const discount = Number(document.getElementById('qb-discount').value || 0);
+            const gstPct = Number(document.getElementById('qb-gst').value || 0);
+
+            const subTotal = Math.max(0, (rate * nights) + extras - discount);
+            const grandTotal = subTotal + Math.round((subTotal * gstPct) / 100);
+
+            const msg = `*${settings.name} — Room Tariff Quote*\n` +
+                `_${settings.address}_\n\n` +
+                `Hello *${name}*,\n` +
+                `• Room: *${room}*\n` +
+                `• Stay: *${nights} Night(s)* @ ${formatINR(rate)}/night\n` +
+                `• Total Payable: *${formatINR(grandTotal)}*\n\n` +
+                `Call us at ${settings.phone} to confirm your stay!`;
+
+            const waPhone = phone.length === 10 ? '91' + phone : phone;
+            window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        // =====================================================================
+        // SETTINGS & ADD ROOM MODALS
+        // =====================================================================
+        function openSettingsModal() {
+            document.getElementById('set-name').value = settings.name;
+            document.getElementById('set-address').value = settings.address;
+            document.getElementById('set-phone').value = settings.phone;
+            document.getElementById('set-gstin').value = settings.gstin || '';
+            document.getElementById('set-footer').value = settings.footerNote;
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function saveSettings(e) {
+            e.preventDefault();
+            settings.name = document.getElementById('set-name').value.trim();
+            settings.address = document.getElementById('set-address').value.trim();
+            settings.phone = document.getElementById('set-phone').value.trim();
+            settings.gstin = document.getElementById('set-gstin').value.trim().toUpperCase();
+            settings.footerNote = document.getElementById('set-footer').value.trim();
+
+            saveData();
+            applySettingsToUI();
+            updateQuickBill();
+            closeModal('settings-modal');
+            showToast('Property settings saved successfully.');
+        }
+
+        function openAddRoomModal() {
+            document.getElementById('add-room-modal').classList.remove('hidden');
+        }
+
+        function handleAddRoom(e) {
+            e.preventDefault();
+            const num = document.getElementById('new-room-number').value.trim();
+            const type = document.getElementById('new-room-type').value;
+            const rate = Number(document.getElementById('new-room-rate').value || 1500);
+
+            if (rooms.some(r => r.number.toLowerCase() === num.toLowerCase())) {
+                showToast(`Room ${num} already exists!`, 'error');
+                return;
+            }
+
+            rooms.push({
+                id: 'r' + Date.now(),
+                number: num,
+                type: type,
+                rate: rate,
+                status: 'Available',
+                capacity: type.includes('Family') ? '4 Adults' : '2 Adults'
+            });
+
+            saveData();
+            renderAll();
+            closeModal('add-room-modal');
+            showToast(`Room ${num} (${type}) added.`);
+        }
+
+        function resetDemoData() {
+            localStorage.removeItem(STORAGE_KEYS.SETTINGS);
+            localStorage.removeItem(STORAGE_KEYS.ROOMS);
+            localStorage.removeItem(STORAGE_KEYS.BOOKINGS);
+            loadData();
+            applySettingsToUI();
+            renderAll();
+            closeModal('settings-modal');
+            showToast('Sample data & default rooms restored.');
+        }
+
+        // =====================================================================
+        // NAVIGATION, MODALS & TOASTS
+        // =====================================================================
+        function switchTab(tabName) {
+            ['dashboard', 'bookings', 'quickbill'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('bg-white', 'text-emerald-950', 'shadow-sm');
+                btn.classList.add('text-emerald-100', 'hover:bg-emerald-800/60');
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('text-emerald-100', 'hover:bg-emerald-800/60');
+            activeBtn.classList.add('bg-white', 'text-emerald-950', 'shadow-sm');
+            lucide.createIcons();
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-700' : 'bg-emerald-900';
+            toast.className = `${bg} text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 pointer-events-auto transition transform translate-y-0`;
+            toast.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 text-amber-400"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Boot up on load
+        window.onload = initApp;
+    </script>
+</body>
+</html>
