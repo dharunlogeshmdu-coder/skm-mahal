@@ -8,10 +8,10 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js for Business Analytics -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Google Fonts: Inter & Playfair Display -->
+    <!-- Google Fonts: Cormorant Garamond (Luxury Display) & Plus Jakarta Sans (Refined Modern Sans) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
@@ -20,28 +20,50 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        serif: ['Playfair Display', 'serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        serif: ['Cormorant Garamond', 'Georgia', 'serif'],
                     },
                     colors: {
+                        /* Luxury Palette from Reference Image */
+                        charcoal: {
+                            800: '#242424',
+                            900: '#171717',
+                            950: '#0d0d0d',
+                        },
+                        aurora: {
+                            50: '#eefcf2',
+                            100: '#d6f7df',
+                            400: '#5ad877',
+                            500: '#39C95A',
+                            600: '#28a846',
+                            700: '#1f8437',
+                        },
+                        crimson: {
+                            50: '#fdf2f2',
+                            100: '#fbe2e2',
+                            500: '#c82826',
+                            600: '#A31C1B',
+                            700: '#821514',
+                        },
+                        /* Alias existing brand tokens to the new Charcoal, Aurora & Crimson theme */
                         royal: {
-                            800: '#162038',
-                            900: '#0f172a',
-                            950: '#090d16',
+                            800: '#242424',
+                            900: '#171717',
+                            950: '#0d0d0d',
                         },
                         bronze: {
-                            700: '#78350f',
-                            800: '#451a03',
-                            900: '#2b1608',
+                            700: '#821514',
+                            800: '#5c0e0d',
+                            900: '#330808',
                         },
                         gold: {
-                            50: '#fefce8',
-                            100: '#fef9c3',
-                            300: '#fde047',
-                            400: '#facc15',
-                            500: '#d4af37',
-                            600: '#b48a1e',
-                            700: '#8c6812',
+                            50: '#eefcf2',
+                            100: '#d6f7df',
+                            300: '#7ce394',
+                            400: '#5ad877',
+                            500: '#39C95A',
+                            600: '#28a846',
+                            700: '#1f8437',
                         }
                     }
                 }
@@ -50,11 +72,16 @@
     </script>
     <style>
         .tabular-nums { font-variant-numeric: tabular-nums; }
+        /* Luxury Heading Typography Enhancement */
+        h1, h2, .luxury-serif {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            letter-spacing: 0.02em;
+        }
         /* Custom Scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        ::-webkit-scrollbar-thumb { background: #39C95A; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #28a846; }
 
         /* Print Media Styles for Clean Invoice Printing */
         @media print {
@@ -81,93 +108,93 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased selection:bg-gold-100 selection:text-royal-900">
+<body class="bg-neutral-100 text-charcoal-900 antialiased selection:bg-aurora-100 selection:text-charcoal-900">
 
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print"></div>
 
-    <!-- Top Navigation Bar (SKM Mahal Navy & Bronze Gold Brand Palette) -->
-    <header class="bg-gradient-to-r from-royal-950 via-royal-900 to-bronze-900 text-white shadow-xl sticky top-0 z-40 no-print border-b-2 border-gold-500/60">
+    <!-- Top Navigation Bar (Charcoal Black #171717, Aurora Green #39C95A & Crimson Red #A31C1B Luxury Theme) -->
+    <header class="bg-gradient-to-r from-charcoal-950 via-charcoal-900 to-bronze-900 text-white shadow-2xl sticky top-0 z-40 no-print border-b-2 border-aurora-500/70">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between py-3 gap-3">
                 <!-- Brand Identity with Custom SKM Mahal Emblem SVG -->
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3.5">
-                        <!-- Custom SKM Mahal Emblem SVG -->
+                        <!-- Custom SKM Mahal Emblem SVG (Charcoal Black, Aurora Green & Crimson Red) -->
                         <svg class="h-12 sm:h-14 w-auto shrink-0 drop-shadow-md" viewBox="0 0 360 112" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SKM Mahal Logo">
                             <defs>
                                 <linearGradient id="navBgGrad" x1="0" y1="0" x2="360" y2="112" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#0f172a"/>
-                                    <stop offset="65%" stop-color="#171722"/>
-                                    <stop offset="100%" stop-color="#3b1d0a"/>
+                                    <stop offset="0%" stop-color="#171717"/>
+                                    <stop offset="68%" stop-color="#1c241e"/>
+                                    <stop offset="100%" stop-color="#3b0c0c"/>
                                 </linearGradient>
-                                <linearGradient id="navGoldGrad" x1="0" y1="0" x2="360" y2="112" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#d4af37"/>
-                                    <stop offset="50%" stop-color="#fde047"/>
-                                    <stop offset="100%" stop-color="#b48a1e"/>
+                                <linearGradient id="navAuroraGrad" x1="0" y1="0" x2="360" y2="112" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#39C95A"/>
+                                    <stop offset="50%" stop-color="#7ce394"/>
+                                    <stop offset="100%" stop-color="#28a846"/>
                                 </linearGradient>
                                 <linearGradient id="navTrunkGrad" x1="0" y1="45" x2="0" y2="96" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#f59e0b"/>
-                                    <stop offset="100%" stop-color="#78350f"/>
+                                    <stop offset="0%" stop-color="#A31C1B"/>
+                                    <stop offset="100%" stop-color="#5c0e0d"/>
                                 </linearGradient>
                             </defs>
-                            <rect x="2" y="2" width="356" height="108" rx="22" fill="url(#navBgGrad)" stroke="url(#navGoldGrad)" stroke-width="3"/>
-                            <rect x="18" y="13" width="324" height="86" rx="16" stroke="url(#navGoldGrad)" stroke-width="2" stroke-opacity="0.85"/>
-                            <path d="M36 93 Q180 88 324 93" stroke="url(#navGoldGrad)" stroke-width="1.5" stroke-linecap="round"/>
+                            <rect x="2" y="2" width="356" height="108" rx="22" fill="url(#navBgGrad)" stroke="url(#navAuroraGrad)" stroke-width="3"/>
+                            <rect x="18" y="13" width="324" height="86" rx="16" stroke="url(#navAuroraGrad)" stroke-width="2" stroke-opacity="0.85"/>
+                            <path d="M36 93 Q180 88 324 93" stroke="url(#navAuroraGrad)" stroke-width="1.5" stroke-linecap="round"/>
 
                             <!-- Left Palm Tree 1 -->
                             <path d="M44 91 Q41 68 45 48" stroke="url(#navTrunkGrad)" stroke-width="3.5" stroke-linecap="round"/>
-                            <circle cx="43" cy="50" r="2.5" fill="#f59e0b"/>
-                            <circle cx="47" cy="50" r="2.5" fill="#d97706"/>
-                            <path d="M45 48 C35 42, 27 46, 25 53" stroke="#10b981" stroke-width="2.6" stroke-linecap="round"/>
-                            <path d="M45 48 C37 37, 29 37, 25 43" stroke="#059669" stroke-width="2.6" stroke-linecap="round"/>
-                            <path d="M45 48 C53 38, 61 39, 64 46" stroke="#10b981" stroke-width="2.6" stroke-linecap="round"/>
-                            <path d="M45 48 C54 44, 61 48, 62 55" stroke="#059669" stroke-width="2.6" stroke-linecap="round"/>
+                            <circle cx="43" cy="50" r="2.5" fill="#A31C1B"/>
+                            <circle cx="47" cy="50" r="2.5" fill="#39C95A"/>
+                            <path d="M45 48 C35 42, 27 46, 25 53" stroke="#39C95A" stroke-width="2.6" stroke-linecap="round"/>
+                            <path d="M45 48 C37 37, 29 37, 25 43" stroke="#28a846" stroke-width="2.6" stroke-linecap="round"/>
+                            <path d="M45 48 C53 38, 61 39, 64 46" stroke="#39C95A" stroke-width="2.6" stroke-linecap="round"/>
+                            <path d="M45 48 C54 44, 61 48, 62 55" stroke="#28a846" stroke-width="2.6" stroke-linecap="round"/>
 
                             <!-- Left Palm Tree 2 -->
                             <path d="M77 91 Q80 63 76 41" stroke="url(#navTrunkGrad)" stroke-width="3.8" stroke-linecap="round"/>
-                            <circle cx="74" cy="43" r="2.6" fill="#f59e0b"/>
-                            <circle cx="78" cy="43" r="2.6" fill="#d97706"/>
-                            <path d="M76 41 C65 34, 57 38, 54 46" stroke="#10b981" stroke-width="2.8" stroke-linecap="round"/>
-                            <path d="M76 41 C67 29, 59 29, 55 36" stroke="#059669" stroke-width="2.8" stroke-linecap="round"/>
-                            <path d="M76 41 C85 30, 93 31, 97 38" stroke="#10b981" stroke-width="2.8" stroke-linecap="round"/>
-                            <path d="M76 41 C86 36, 94 41, 95 48" stroke="#059669" stroke-width="2.8" stroke-linecap="round"/>
+                            <circle cx="74" cy="43" r="2.6" fill="#A31C1B"/>
+                            <circle cx="78" cy="43" r="2.6" fill="#39C95A"/>
+                            <path d="M76 41 C65 34, 57 38, 54 46" stroke="#39C95A" stroke-width="2.8" stroke-linecap="round"/>
+                            <path d="M76 41 C67 29, 59 29, 55 36" stroke="#28a846" stroke-width="2.8" stroke-linecap="round"/>
+                            <path d="M76 41 C85 30, 93 31, 97 38" stroke="#39C95A" stroke-width="2.8" stroke-linecap="round"/>
+                            <path d="M76 41 C86 36, 94 41, 95 48" stroke="#28a846" stroke-width="2.8" stroke-linecap="round"/>
 
                             <!-- Right Palm Tree 1 -->
                             <path d="M279 91 Q276 63 280 41" stroke="url(#navTrunkGrad)" stroke-width="3.8" stroke-linecap="round"/>
-                            <circle cx="278" cy="43" r="2.6" fill="#f59e0b"/>
-                            <circle cx="282" cy="43" r="2.6" fill="#d97706"/>
-                            <path d="M280 41 C269 34, 261 38, 258 46" stroke="#10b981" stroke-width="2.8" stroke-linecap="round"/>
-                            <path d="M280 41 C271 29, 263 29, 259 36" stroke="#059669" stroke-width="2.8" stroke-linecap="round"/>
-                            <path d="M280 41 C289 30, 297 31, 301 38" stroke="#10b981" stroke-width="2.8" stroke-linecap="round"/>
-                            <path d="M280 41 C290 36, 298 41, 299 48" stroke="#059669" stroke-width="2.8" stroke-linecap="round"/>
+                            <circle cx="278" cy="43" r="2.6" fill="#A31C1B"/>
+                            <circle cx="282" cy="43" r="2.6" fill="#39C95A"/>
+                            <path d="M280 41 C269 34, 261 38, 258 46" stroke="#39C95A" stroke-width="2.8" stroke-linecap="round"/>
+                            <path d="M280 41 C271 29, 263 29, 259 36" stroke="#28a846" stroke-width="2.8" stroke-linecap="round"/>
+                            <path d="M280 41 C289 30, 297 31, 301 38" stroke="#39C95A" stroke-width="2.8" stroke-linecap="round"/>
+                            <path d="M280 41 C290 36, 298 41, 299 48" stroke="#28a846" stroke-width="2.8" stroke-linecap="round"/>
 
                             <!-- Right Palm Tree 2 -->
                             <path d="M314 91 Q317 68 313 48" stroke="url(#navTrunkGrad)" stroke-width="3.5" stroke-linecap="round"/>
-                            <circle cx="311" cy="50" r="2.5" fill="#f59e0b"/>
-                            <circle cx="315" cy="50" r="2.5" fill="#d97706"/>
-                            <path d="M313 48 C303 42, 295 46, 293 53" stroke="#10b981" stroke-width="2.6" stroke-linecap="round"/>
-                            <path d="M313 48 C305 37, 297 37, 293 43" stroke="#059669" stroke-width="2.6" stroke-linecap="round"/>
-                            <path d="M313 48 C321 38, 329 39, 332 46" stroke="#10b981" stroke-width="2.6" stroke-linecap="round"/>
-                            <path d="M313 48 C322 44, 329 48, 330 55" stroke="#059669" stroke-width="2.6" stroke-linecap="round"/>
+                            <circle cx="311" cy="50" r="2.5" fill="#A31C1B"/>
+                            <circle cx="315" cy="50" r="2.5" fill="#39C95A"/>
+                            <path d="M313 48 C303 42, 295 46, 293 53" stroke="#39C95A" stroke-width="2.6" stroke-linecap="round"/>
+                            <path d="M313 48 C305 37, 297 37, 293 43" stroke="#28a846" stroke-width="2.6" stroke-linecap="round"/>
+                            <path d="M313 48 C321 38, 329 39, 332 46" stroke="#39C95A" stroke-width="2.6" stroke-linecap="round"/>
+                            <path d="M313 48 C322 44, 329 48, 330 55" stroke="#28a846" stroke-width="2.6" stroke-linecap="round"/>
 
-                            <!-- Center Gold Plaque -->
-                            <rect x="108" y="21" width="144" height="68" rx="14" fill="#0f172a" stroke="url(#navGoldGrad)" stroke-width="2.5"/>
-                            <text x="180" y="61" text-anchor="middle" fill="url(#navGoldGrad)" font-family="'Playfair Display', Georgia, serif" font-weight="800" font-size="38" letter-spacing="2">SKM</text>
-                            <rect x="131" y="67" width="98" height="17" rx="8.5" fill="#854d0e"/>
-                            <text x="180" y="79.5" text-anchor="middle" fill="#ffffff" font-family="'Inter', sans-serif" font-weight="800" font-size="11.5" letter-spacing="3.2">MAHAL</text>
+                            <!-- Center Charcoal & Aurora Plaque -->
+                            <rect x="108" y="21" width="144" height="68" rx="14" fill="#171717" stroke="url(#navAuroraGrad)" stroke-width="2.5"/>
+                            <text x="180" y="61" text-anchor="middle" fill="url(#navAuroraGrad)" font-family="'Cormorant Garamond', Georgia, serif" font-weight="700" font-size="40" letter-spacing="3">SKM</text>
+                            <rect x="131" y="67" width="98" height="17" rx="8.5" fill="#A31C1B"/>
+                            <text x="180" y="79.5" text-anchor="middle" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="11" letter-spacing="3.5">MAHAL</text>
                         </svg>
 
                         <div>
                             <div class="flex flex-wrap items-center gap-2">
-                                <h1 class="font-serif text-lg sm:text-xl font-bold tracking-wide text-white">SKM MAHAL</h1>
+                                <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-widest text-white">SKM MAHAL</h1>
                                 <!-- Active Role Indicator Badge -->
-                                <span id="role-status-badge" class="text-[11px] uppercase tracking-wider bg-amber-500/20 text-amber-200 border border-amber-400/50 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1.5">
-                                    <i class="fa-solid fa-user-tag text-amber-300"></i> Staff / Cashier Mode
+                                <span id="role-status-badge" class="text-[11px] uppercase tracking-wider bg-aurora-500/20 text-aurora-300 border border-aurora-500/50 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1.5">
+                                    <i class="fa-solid fa-user-tag text-aurora-400"></i> Staff / Cashier Mode
                                 </span>
                             </div>
-                            <p class="text-xs text-amber-200/90 mt-0.5">
-                                <i class="fa-solid fa-location-dot text-gold-400 mr-1"></i>SH 156, Genguvarpatti, Theni - 625203, Tamil Nadu
+                            <p class="text-xs text-neutral-300 mt-0.5">
+                                <i class="fa-solid fa-location-dot text-aurora-500 mr-1"></i>SH 156, Genguvarpatti, Theni - 625203, Tamil Nadu
                             </p>
                         </div>
                     </div>
@@ -501,37 +528,37 @@
                     <!-- Printable Invoice Sheet -->
                     <div id="printable-invoice-area" class="bg-white p-6 rounded-2xl border border-slate-300 shadow-md text-slate-800 text-xs">
                         <!-- Mahal Header with Custom Emblem Logo & Genguvarpatti Address -->
-                        <div class="border-b-2 border-royal-900 pb-4 flex justify-between items-start gap-2">
+                        <div class="border-b-2 border-charcoal-900 pb-4 flex justify-between items-start gap-2">
                             <div>
                                 <svg class="h-11 w-auto mb-1.5" viewBox="0 0 360 112" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <rect x="2" y="2" width="356" height="108" rx="22" fill="#0f172a" stroke="#d4af37" stroke-width="3"/>
-                                    <rect x="18" y="13" width="324" height="86" rx="16" stroke="#d4af37" stroke-width="2"/>
-                                    <path d="M36 93 Q180 88 324 93" stroke="#d4af37" stroke-width="1.5" stroke-linecap="round"/>
-                                    <path d="M44 91 Q41 68 45 48" stroke="#d97706" stroke-width="3.5" stroke-linecap="round"/>
-                                    <path d="M45 48 C35 42, 27 46, 25 53 M45 48 C37 37, 29 37, 25 43 M45 48 C53 38, 61 39, 64 46 M45 48 C54 44, 61 48, 62 55" stroke="#10b981" stroke-width="2.6" stroke-linecap="round"/>
-                                    <path d="M77 91 Q80 63 76 41" stroke="#d97706" stroke-width="3.8" stroke-linecap="round"/>
-                                    <path d="M76 41 C65 34, 57 38, 54 46 M76 41 C67 29, 59 29, 55 36 M76 41 C85 30, 93 31, 97 38 M76 41 C86 36, 94 41, 95 48" stroke="#10b981" stroke-width="2.8" stroke-linecap="round"/>
-                                    <path d="M279 91 Q276 63 280 41" stroke="#d97706" stroke-width="3.8" stroke-linecap="round"/>
-                                    <path d="M280 41 C269 34, 261 38, 258 46 M280 41 C271 29, 263 29, 259 36 M280 41 C289 30, 297 31, 301 38 M280 41 C290 36, 298 41, 299 48" stroke="#10b981" stroke-width="2.8" stroke-linecap="round"/>
-                                    <path d="M314 91 Q317 68 313 48" stroke="#d97706" stroke-width="3.5" stroke-linecap="round"/>
-                                    <path d="M313 48 C303 42, 295 46, 293 53 M313 48 C305 37, 297 37, 293 43 M313 48 C321 38, 329 39, 332 46 M313 48 C322 44, 329 48, 330 55" stroke="#10b981" stroke-width="2.6" stroke-linecap="round"/>
-                                    <rect x="108" y="21" width="144" height="68" rx="14" fill="#0f172a" stroke="#d4af37" stroke-width="2.5"/>
-                                    <text x="180" y="61" text-anchor="middle" fill="#facc15" font-family="'Playfair Display', Georgia, serif" font-weight="800" font-size="38" letter-spacing="2">SKM</text>
-                                    <rect x="131" y="67" width="98" height="17" rx="8.5" fill="#854d0e"/>
-                                    <text x="180" y="79.5" text-anchor="middle" fill="#ffffff" font-family="'Inter', sans-serif" font-weight="800" font-size="11.5" letter-spacing="3.2">MAHAL</text>
+                                    <rect x="2" y="2" width="356" height="108" rx="22" fill="#171717" stroke="#39C95A" stroke-width="3"/>
+                                    <rect x="18" y="13" width="324" height="86" rx="16" stroke="#39C95A" stroke-width="2"/>
+                                    <path d="M36 93 Q180 88 324 93" stroke="#39C95A" stroke-width="1.5" stroke-linecap="round"/>
+                                    <path d="M44 91 Q41 68 45 48" stroke="#A31C1B" stroke-width="3.5" stroke-linecap="round"/>
+                                    <path d="M45 48 C35 42, 27 46, 25 53 M45 48 C37 37, 29 37, 25 43 M45 48 C53 38, 61 39, 64 46 M45 48 C54 44, 61 48, 62 55" stroke="#39C95A" stroke-width="2.6" stroke-linecap="round"/>
+                                    <path d="M77 91 Q80 63 76 41" stroke="#A31C1B" stroke-width="3.8" stroke-linecap="round"/>
+                                    <path d="M76 41 C65 34, 57 38, 54 46 M76 41 C67 29, 59 29, 55 36 M76 41 C85 30, 93 31, 97 38 M76 41 C86 36, 94 41, 95 48" stroke="#39C95A" stroke-width="2.8" stroke-linecap="round"/>
+                                    <path d="M279 91 Q276 63 280 41" stroke="#A31C1B" stroke-width="3.8" stroke-linecap="round"/>
+                                    <path d="M280 41 C269 34, 261 38, 258 46 M280 41 C271 29, 263 29, 259 36 M280 41 C289 30, 297 31, 301 38 M280 41 C290 36, 298 41, 299 48" stroke="#39C95A" stroke-width="2.8" stroke-linecap="round"/>
+                                    <path d="M314 91 Q317 68 313 48" stroke="#A31C1B" stroke-width="3.5" stroke-linecap="round"/>
+                                    <path d="M313 48 C303 42, 295 46, 293 53 M313 48 C305 37, 297 37, 293 43 M313 48 C321 38, 329 39, 332 46 M313 48 C322 44, 329 48, 330 55" stroke="#39C95A" stroke-width="2.6" stroke-linecap="round"/>
+                                    <rect x="108" y="21" width="144" height="68" rx="14" fill="#171717" stroke="#39C95A" stroke-width="2.5"/>
+                                    <text x="180" y="61" text-anchor="middle" fill="#39C95A" font-family="'Cormorant Garamond', Georgia, serif" font-weight="700" font-size="40" letter-spacing="3">SKM</text>
+                                    <rect x="131" y="67" width="98" height="17" rx="8.5" fill="#A31C1B"/>
+                                    <text x="180" y="79.5" text-anchor="middle" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="11" letter-spacing="3.5">MAHAL</text>
                                 </svg>
-                                <h2 class="font-serif text-base font-bold text-royal-900 tracking-wide">SKM MAHAL (A/C Banquet & Marriage Hall)</h2>
+                                <h2 class="font-serif text-lg font-bold text-charcoal-900 tracking-wide">SKM MAHAL (A/C Banquet & Marriage Hall)</h2>
                                 <p class="text-[11px] text-slate-700 font-medium">SH 156, Genguvarpatti, Theni - 625203, Tamil Nadu</p>
                                 <p class="text-[10px] text-slate-500">Kodaikanal Main Road • Adjacent to SKM Residency A/C Rooms</p>
                                 <p class="text-[10px] text-slate-500">Ph: +91 94431 56203 • GSTIN: 33AABCS8492M1Z4</p>
                             </div>
                             <div class="text-right shrink-0">
-                                <span class="inline-block px-2.5 py-1 bg-royal-900 text-gold-300 font-bold uppercase tracking-wider rounded border border-gold-500/40 text-[10px]">
+                                <span class="inline-block px-2.5 py-1 bg-charcoal-900 text-aurora-400 font-bold uppercase tracking-wider rounded border border-aurora-500/50 text-[10px]">
                                     Tax Invoice / Receipt
                                 </span>
                                 <p class="font-bold text-slate-900 mt-2 text-sm tabular-nums" id="prev-inv-no">SKM-2026-101</p>
                                 <p class="text-slate-500 text-[11px]" id="prev-bill-date">Date: 10 Dec 2026</p>
-                                <p class="text-royal-900 font-semibold text-[10px] mt-0.5" id="prev-cashier">Cashier: Karthik</p>
+                                <p class="text-crimson-600 font-semibold text-[10px] mt-0.5" id="prev-cashier">Cashier: Karthik</p>
                             </div>
                         </div>
 
@@ -1884,19 +1911,19 @@
             const ledgerAdmin = document.getElementById('ledger-admin-content');
 
             if (isAdmin) {
-                badge.className = 'text-[11px] uppercase tracking-wider bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1.5';
-                badge.innerHTML = `<i class="fa-solid fa-crown text-gold-400"></i> Admin Mode (Unlocked)`;
+                badge.className = 'text-[11px] uppercase tracking-wider bg-aurora-500/20 text-aurora-300 border border-aurora-500/60 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1.5';
+                badge.innerHTML = `<i class="fa-solid fa-crown text-aurora-400"></i> Admin Mode (Unlocked)`;
 
-                desktopBtn.className = 'hidden xl:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition whitespace-nowrap';
+                desktopBtn.className = 'hidden xl:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-crimson-600 hover:bg-crimson-700 text-white shadow-sm transition whitespace-nowrap';
                 desktopBtn.innerHTML = `<i class="fa-solid fa-right-from-bracket"></i> <span>Logout Admin</span>`;
 
-                mobileBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition flex items-center gap-1.5';
+                mobileBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-crimson-600 hover:bg-crimson-700 text-white shadow-sm transition flex items-center gap-1.5';
                 mobileBtn.innerHTML = `<i class="fa-solid fa-right-from-bracket"></i> <span>Logout</span>`;
 
                 lockIcons.forEach(ic => ic.classList.add('hidden'));
 
                 billsHeading.textContent = 'All Billed Invoices History (Complete Archive)';
-                billsScopeBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+                billsScopeBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-aurora-100 text-aurora-700';
                 billsScopeBadge.textContent = 'Admin Full Access';
                 billsSubtext.textContent = 'Admin can view all past & today bills, preview receipts, edit any bill, or delete records.';
                 exportBillsBtn.classList.remove('hidden');
@@ -1907,19 +1934,19 @@
                 ledgerGate.classList.add('hidden');
                 ledgerAdmin.classList.remove('hidden');
             } else {
-                badge.className = 'text-[11px] uppercase tracking-wider bg-amber-500/20 text-amber-200 border border-amber-400/50 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1.5';
-                badge.innerHTML = `<i class="fa-solid fa-user-tag text-amber-300"></i> Staff / Cashier Mode`;
+                badge.className = 'text-[11px] uppercase tracking-wider bg-crimson-600/25 text-rose-200 border border-crimson-500/60 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1.5';
+                badge.innerHTML = `<i class="fa-solid fa-user-tag text-aurora-400"></i> Staff / Cashier Mode`;
 
-                desktopBtn.className = 'hidden xl:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-gold-400 text-gold-300 hover:text-royal-950 border border-gold-400/50 transition whitespace-nowrap';
+                desktopBtn.className = 'hidden xl:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-charcoal-800 hover:bg-aurora-500 text-aurora-400 hover:text-charcoal-950 border border-aurora-500/60 transition whitespace-nowrap';
                 desktopBtn.innerHTML = `<i class="fa-solid fa-lock"></i> <span>Admin Login</span>`;
 
-                mobileBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-gold-400 hover:bg-gold-300 text-royal-950 shadow-sm transition flex items-center gap-1.5';
+                mobileBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-aurora-500 hover:bg-aurora-400 text-charcoal-950 shadow-sm transition flex items-center gap-1.5';
                 mobileBtn.innerHTML = `<i class="fa-solid fa-lock"></i> <span>Admin Login</span>`;
 
                 lockIcons.forEach(ic => ic.classList.remove('hidden'));
 
                 billsHeading.textContent = "Today's Billed Invoices (Active Shift Only)";
-                billsScopeBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+                billsScopeBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-crimson-100 text-crimson-700';
                 billsScopeBadge.textContent = 'Staff View';
                 billsSubtext.textContent = "Staff can view and preview today's active bills until shift handover is approved by Admin.";
                 exportBillsBtn.classList.add('hidden');
@@ -2871,8 +2898,8 @@
                 data: {
                     labels,
                     datasets: [
-                        { label: 'Receipts / Inflow (₹)', data: incomeData, backgroundColor: '#0f172a', borderRadius: 6 },
-                        { label: 'Operating Expenses (₹)', data: expenseData, backgroundColor: '#d4af37', borderRadius: 6 }
+                        { label: 'Receipts / Inflow (₹)', data: incomeData, backgroundColor: '#39C95A', borderRadius: 6 },
+                        { label: 'Operating Expenses (₹)', data: expenseData, backgroundColor: '#A31C1B', borderRadius: 6 }
                     ]
                 },
                 options: {
@@ -2893,7 +2920,7 @@
 
             const labels = Object.keys(eventTypeTotals);
             const data = Object.values(eventTypeTotals);
-            const colors = ['#0f172a', '#d4af37', '#059669', '#854d0e', '#ea580c'];
+            const colors = ['#171717', '#39C95A', '#A31C1B', '#28a846', '#525252'];
 
             charts.eventType = new Chart(ctx, {
                 type: 'doughnut',
@@ -2922,7 +2949,7 @@
 
             charts.expCat = new Chart(ctx, {
                 type: 'bar',
-                data: { labels, datasets: [{ label: 'Expense (₹)', data, backgroundColor: '#e11d48', borderRadius: 6 }] },
+                data: { labels, datasets: [{ label: 'Expense (₹)', data, backgroundColor: '#A31C1B', borderRadius: 6 }] },
                 options: {
                     indexAxis: 'y',
                     responsive: true,
